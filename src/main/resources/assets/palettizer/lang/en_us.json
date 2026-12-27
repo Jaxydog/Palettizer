@@ -1,0 +1,12 @@
+{
+    "palettizer.configuration.title": "Palettizer Configs",
+    "palettizer.configuration.section.palettizer.common.toml": "Palettizer Configs",
+    "palettizer.configuration.section.palettizer.common.toml.title": "Palettizer Configs",
+    "palettizer.configuration.items": "Item List",
+    "palettizer.configuration.logDirtBlock": "Log Dirt Block",
+    "palettizer.configuration.magicNumberIntroduction": "Magic Number Text",
+    "palettizer.configuration.magicNumber": "Magic Number",
+
+    "key.palettizer.open_gui": "Open Palettizer GUI",
+    "gui.palettizer.menu": "Palettizer"
+}
