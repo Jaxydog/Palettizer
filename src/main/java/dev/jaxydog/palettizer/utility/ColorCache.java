@@ -47,6 +47,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
@@ -109,14 +110,6 @@ public final class ColorCache {
         for (final Map.Entry<ResourceKey<Block>, Block> entry : BuiltInRegistries.BLOCK.entrySet()) {
             final ResourceLocation blockLocation = entry.getKey().location();
             final Block block = entry.getValue();
-
-            // Block entities use specialized renderers that are not currently supported.
-            if (block instanceof EntityBlock) {
-                PalettizerClient.LOGGER.debug("Skipping {} as it is a block-entity", blockLocation);
-
-                continue;
-            }
-
             final Item item = block.asItem();
 
             // Ignore blocks that do not have associated items.
