@@ -26,10 +26,14 @@ import dev.jaxydog.palettizer.utility.ColorARGB;
 import dev.jaxydog.palettizer.utility.ColorCache;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -37,6 +41,8 @@ import net.neoforged.neoforge.common.util.Lazy;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalInt;
 
 import javax.annotation.Nullable;
 
@@ -59,26 +65,28 @@ public final class PalettizerScreen extends Screen {
     private static final int PREVIEW_SIZE = 14;
     private static final int PREVIEW_X = PalettizerScreen.SCREEN_WIDTH - PalettizerScreen.PREVIEW_SIZE -
         PalettizerScreen.SCREEN_PADDING;
-    private static final int PREVIEW_Y = PalettizerScreen.SCREEN_PADDING + 14;
+    private static final int PREVIEW_Y = PalettizerScreen.SCREEN_PADDING + 8;
 
     private static final int EDIT_BOX_X = PalettizerScreen.SCREEN_PADDING;
     private static final int EDIT_BOX_Y = PalettizerScreen.PREVIEW_Y;
     private static final int EDIT_BOX_WIDTH = PalettizerScreen.SCREEN_WIDTH - (PalettizerScreen.SCREEN_PADDING * 2) -
-        PalettizerScreen.PREVIEW_SIZE - 1;
+        PalettizerScreen.PREVIEW_SIZE - 2;
     private static final int EDIT_BOX_HEIGHT = PalettizerScreen.PREVIEW_SIZE;
 
-    private static final int RESULTS_X = 9;
-    private static final int RESULTS_Y = 45;
-    private static final int RESULTS_ITEM_SIZE = 16;
-    private static final int RESULTS_WIDTH = 145;
-    private static final int RESULTS_HEIGHT = 114;
-    private static final int RESULTS_PER_ROW = PalettizerScreen.RESULTS_WIDTH / PalettizerScreen.RESULTS_ITEM_SIZE;
-    private static final int RESULTS_PER_COLUMN = PalettizerScreen.RESULTS_HEIGHT / PalettizerScreen.RESULTS_ITEM_SIZE;
+    private static final int RESULTS_X = 8;
+    private static final int RESULTS_Y = 33;
+    private static final int RESULTS_ITEM_WIDTH = 16;
+    private static final int RESULTS_ITEM_HEIGHT = 18;
+    private static final int RESULTS_WIDTH = 144;
+    private static final int RESULTS_HEIGHT = 126;
+    private static final int RESULTS_PER_ROW = PalettizerScreen.RESULTS_WIDTH / PalettizerScreen.RESULTS_ITEM_WIDTH;
+    private static final int RESULTS_PER_COLUMN = PalettizerScreen.RESULTS_HEIGHT /
+        PalettizerScreen.RESULTS_ITEM_HEIGHT;
     private static final int RESULTS_PER_SCREEN = PalettizerScreen.RESULTS_PER_ROW *
         PalettizerScreen.RESULTS_PER_COLUMN;
 
     private static final int SCROLLER_X = 156;
-    private static final int SCROLLER_Y = 44;
+    private static final int SCROLLER_Y = PalettizerScreen.RESULTS_Y - 1;
     private static final int SCROLLER_WIDTH = 12;
     private static final int SCROLLER_HEIGHT = 15;
 
@@ -114,6 +122,37 @@ public final class PalettizerScreen extends Screen {
     public int getResultsStartIndex() {
         return (int) ((this.scrollOffset * (float) this.getOffscreenResultRows()) + 0.5F) *
             PalettizerScreen.RESULTS_PER_ROW;
+    }
+
+    private OptionalInt getSelectedResultIndex(final int mouseX, final int mouseY) {
+        if (Objects.isNull(this.searchResults)) return OptionalInt.empty();
+
+        final int minX = this.startX + PalettizerScreen.RESULTS_X;
+        final int minY = this.startY + PalettizerScreen.RESULTS_Y;
+        final int maxX = minX + PalettizerScreen.RESULTS_WIDTH;
+        final int maxY = minY + PalettizerScreen.RESULTS_HEIGHT;
+
+        if (minX > mouseX || mouseX >= maxX || minY > mouseY || mouseY >= maxY) return OptionalInt.empty();
+
+        final int gridX = ((int) mouseX - minX) / PalettizerScreen.RESULTS_ITEM_WIDTH;
+        final int gridY = ((int) mouseY - minY) / PalettizerScreen.RESULTS_ITEM_HEIGHT;
+        final int index = this.getResultsStartIndex() + (gridY * PalettizerScreen.RESULTS_PER_ROW) + gridX;
+
+        if (index < this.searchResults.size()) {
+            return OptionalInt.of(index);
+        } else {
+            return OptionalInt.empty();
+        }
+    }
+
+    private Optional<ItemStack> getSelectedResultItem(final int mouseX, final int mouseY) {
+        final OptionalInt index = this.getSelectedResultIndex(mouseX, mouseY);
+
+        if (index.isEmpty()) return Optional.empty();
+
+        final ResourceLocation location = this.searchResults.get(index.getAsInt());
+
+        return Optional.of(BuiltInRegistries.BLOCK.get(location).asItem().getDefaultInstance());
     }
 
     @Override
@@ -173,7 +212,13 @@ public final class PalettizerScreen extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(final double mouseX, final double mouseY, final int button) {
+        return this.mouseClickedOnScroller(mouseX, mouseY) ||
+            this.mouseClickedOnResultItem(mouseX, mouseY) ||
+            super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    private boolean mouseClickedOnScroller(final double mouseX, final double mouseY) {
         final int minX = this.startX + PalettizerScreen.SCROLLER_X;
         final int minY = this.startY + PalettizerScreen.SCROLLER_Y;
         final int maxX = minX + PalettizerScreen.SCROLLER_WIDTH;
@@ -181,15 +226,52 @@ public final class PalettizerScreen extends Screen {
 
         if (this.isScrollbarActive() && (minX <= mouseX && mouseX < maxX) && (minY <= mouseY && mouseY < maxY)) {
             this.scrolling = true;
+
+            return true;
         } else {
             this.scrolling = false;
+
+            return false;
+        }
+    }
+
+    private boolean mouseClickedOnResultItem(final double mouseX, final double mouseY) {
+        final Optional<ItemStack> itemStack = this.getSelectedResultItem((int) mouseX, (int) mouseY);
+
+        if (itemStack.isEmpty()) return false;
+
+        final Inventory playerInventory = this.getMinecraft().player.getInventory();
+        final int playerInventoryIndex;
+
+        if (playerInventory.player.getAbilities().instabuild) {
+            playerInventory.setPickedItem(itemStack.get());
+
+            final ItemStack selectedItem = playerInventory.player.getItemInHand(InteractionHand.MAIN_HAND);
+            final int targetSlot = 36 + playerInventory.selected;
+
+            this.getMinecraft().gameMode.handleCreativeModeItemAdd(selectedItem, targetSlot);
+        } else if ((playerInventoryIndex = playerInventory.findSlotMatchingItem(itemStack.get())) != -1) {
+            if (Inventory.isHotbarSlot(playerInventoryIndex)) {
+                playerInventory.selected = playerInventoryIndex;
+            } else {
+                this.getMinecraft().gameMode.handlePickItem(playerInventoryIndex);
+            }
         }
 
-        return super.mouseClicked(mouseX, mouseY, button);
+        this.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+
+        return true;
     }
 
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(
+        final double mouseX,
+        final double mouseY,
+        final int button,
+        final double dragX,
+        final double dragY
+    )
+    {
         if (!this.isScrollbarActive() || !this.scrolling) {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         }
@@ -207,7 +289,7 @@ public final class PalettizerScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX, final double scrollY) {
         if (this.isScrollbarActive()) {
             final int i = this.getOffscreenResultRows();
             final float f = (float) scrollY / (float) i;
@@ -228,10 +310,11 @@ public final class PalettizerScreen extends Screen {
         this.renderables.forEach(renderable -> renderable.render(guiGraphics, mouseX, mouseY, partialTick));
 
         if (Objects.nonNull(this.searchResults)) {
-            this.renderResults(guiGraphics, mouseX, mouseY, this.searchResults);
+            this.renderResults(guiGraphics, mouseX, mouseY);
         }
 
         this.renderScroller(guiGraphics);
+        this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
 
     private void renderBase(final GuiGraphics guiGraphics) {
@@ -263,34 +346,45 @@ public final class PalettizerScreen extends Screen {
         guiGraphics.blit(PalettizerScreen.TEXTURE, x, y, u, v, w, h);
     }
 
-    private void renderResults(
-        final GuiGraphics guiGraphics,
-        final int mouseX,
-        final int mouseY,
-        final List<ResourceLocation> searchResults
-    )
-    {
+    private void renderResults(final GuiGraphics guiGraphics, final int mouseX, final int mouseY) {
         final int startX = this.startX + PalettizerScreen.RESULTS_X;
         final int startY = this.startY + PalettizerScreen.RESULTS_Y;
         final int startIndex = this.getResultsStartIndex();
         final int endIndex = Math.min(startIndex + PalettizerScreen.RESULTS_PER_SCREEN, this.searchResults.size());
+        final OptionalInt selectedIndex = this.getSelectedResultIndex(mouseX, mouseY);
 
         for (int index = startIndex; index < endIndex; index += 1) {
             final ResourceLocation location = this.searchResults.get(index);
             final ItemStack stack = BuiltInRegistries.BLOCK.get(location).asItem().getDefaultInstance();
 
             final int rowIndex = index - startIndex;
-            final int x = startX + (PalettizerScreen.RESULTS_ITEM_SIZE * (rowIndex % PalettizerScreen.RESULTS_PER_ROW));
-            final int y = startY + (PalettizerScreen.RESULTS_ITEM_SIZE * (rowIndex / PalettizerScreen.RESULTS_PER_ROW));
+            final int x = startX + (PalettizerScreen.RESULTS_ITEM_WIDTH *
+                (rowIndex % PalettizerScreen.RESULTS_PER_ROW));
+            final int y = startY + (PalettizerScreen.RESULTS_ITEM_HEIGHT *
+                (rowIndex / PalettizerScreen.RESULTS_PER_ROW));
 
-            guiGraphics.renderItem(stack, x, y);
+            final int w = PalettizerScreen.RESULTS_ITEM_WIDTH;
+            final int h = PalettizerScreen.RESULTS_ITEM_HEIGHT;
+            final int u = PalettizerScreen.SCREEN_WIDTH + PalettizerScreen.SCROLLER_WIDTH;
+            final int v;
 
-            if ((mouseX >= x && mouseX < x + PalettizerScreen.RESULTS_ITEM_SIZE) &&
-                (mouseY >= y && mouseY < y + PalettizerScreen.RESULTS_ITEM_SIZE))
-            {
-                guiGraphics.renderTooltip(this.font, stack, mouseX, mouseY);
+            if (selectedIndex.isPresent() && selectedIndex.getAsInt() == index) {
+                v = PalettizerScreen.RESULTS_ITEM_HEIGHT;
+            } else {
+                v = 0;
             }
+
+            guiGraphics.blit(PalettizerScreen.TEXTURE, x, y - 1, u, v, w, h);
+            guiGraphics.renderItem(stack, x, y);
         }
+    }
+
+    private void renderTooltip(final GuiGraphics guiGraphics, final int mouseX, final int mouseY) {
+        final Optional<ItemStack> itemStack = this.getSelectedResultItem(mouseX, mouseY);
+
+        if (itemStack.isEmpty()) return;
+
+        guiGraphics.renderTooltip(this.font, itemStack.get(), mouseX, mouseY);
     }
 
 }
