@@ -10,7 +10,7 @@ you to search for blocks by their color.
 The input box currently accepts any of the following color formats:
 
 - Hexadecimal (e.g., `FF0000`, `#FF0000`, `0xFF0000`, `80FF0000`, `#80FF0000`, `0x80FF0000`)
-- RGB (e.g., `rgb(255, 0, 0)`, `rgb(255, 0, 0, 128)`)
+- RGB (e.g., `rgb(255, 0, 0)`, `rgb(255, 0, 0, 128)`, `RGB(255, 0, 0)`, `RGB(255, 0, 0, 128)`)
 
 ## License
 
