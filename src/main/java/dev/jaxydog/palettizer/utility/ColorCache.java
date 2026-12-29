@@ -64,7 +64,7 @@ public final class ColorCache {
     // Alpha differences are much more impactful than color differences.
     private static final double RANKING_DELTA_A_WEIGHT = 4D;
     // Exact color matches are weighed really high.
-    private static final double RANKING_EXACT_MATCH_WEIGHT = -16D;
+    private static final double RANKING_EXACT_MATCH_WEIGHT = -8D;
     // Any colors with a ranking above this value are dropped.
     private static final double RANKING_FILTER_CUTOFF = 256D;
 
