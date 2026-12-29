@@ -12,6 +12,8 @@ The input box currently accepts any of the following color formats:
 - Hexadecimal (e.g., `FF0000`, `#FF0000`, `0xFF0000`, `80FF0000`, `#80FF0000`, `0x80FF0000`)
 - RGB (e.g., `rgb(255, 0, 0)`, `rgb(255, 0, 0, 128)`, `RGB(255, 0, 0)`, `RGB(255, 0, 0, 128)`)
 
+Once you find a block that you like, you may click on it to pick-block it.
+
 ## License
 
 Palettizer is free software:
