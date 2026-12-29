@@ -39,6 +39,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import net.neoforged.neoforge.common.util.Lazy;
+import net.neoforged.neoforgespi.language.IModInfo;
 
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
@@ -62,16 +63,16 @@ public final class PalettizerClient {
             )
         );
 
-    private static ModContainer container;
+    private static IModInfo modInfo;
 
     public PalettizerClient(final ModContainer container) {
-        PalettizerClient.container = container;
+        PalettizerClient.modInfo = container.getModInfo();
     }
 
     @SubscribeEvent
     private static void onClientSetup(final FMLClientSetupEvent event) {
-        final String name = PalettizerClient.container.getModInfo().getDisplayName();
-        final String version = PalettizerClient.container.getModInfo().getVersion().toString();
+        final String name = PalettizerClient.modInfo.getDisplayName();
+        final String version = PalettizerClient.modInfo.getVersion().toString();
 
         PalettizerClient.LOGGER.info("{} v{} has loaded! Happy picking!", name, version);
     }
