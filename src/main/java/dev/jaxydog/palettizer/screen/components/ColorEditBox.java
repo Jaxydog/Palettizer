@@ -38,7 +38,7 @@ public class ColorEditBox extends EditBox {
 
     private static final Pattern HEX_PATTERN = Pattern.compile("^(#|0x)?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
     private static final Pattern RGB_PATTERN = Pattern
-        .compile("^rgb\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(, ?(\\d{1,3}))?\\)$");
+        .compile("^(rgb|RGB)\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(, ?(\\d{1,3}))?\\)$");
 
     public ColorEditBox(
         final Font font,
@@ -90,10 +90,10 @@ public class ColorEditBox extends EditBox {
         final Matcher rgbMatcher = ColorEditBox.RGB_PATTERN.matcher(value);
 
         if (rgbMatcher.matches()) {
-            final String matchedR = rgbMatcher.group(1);
-            final String matchedG = rgbMatcher.group(2);
-            final String matchedB = rgbMatcher.group(3);
-            final @Nullable String matchedA = rgbMatcher.group(5);
+            final String matchedR = rgbMatcher.group(2);
+            final String matchedG = rgbMatcher.group(3);
+            final String matchedB = rgbMatcher.group(4);
+            final @Nullable String matchedA = rgbMatcher.group(6);
 
             final int a, r, g, b;
 
