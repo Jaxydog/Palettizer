@@ -185,7 +185,7 @@ public final class ColorCache {
             final Optional<ColorARGB> combinedColorAverage = ColorARGB.average(combinedColorAverages);
 
             // Somehow, there's a block that has a model but is not able to be rendered.
-            // This may be the case for built-in or custom renderers.
+            // This may be the case for built-in or custom renderers, but is most often the case for block entities.
             if (combinedColorAverage.isEmpty() || combinedColorCounts.isEmpty()) {
                 PalettizerClient.LOGGER.debug("Skipping {} as it does not have textures", blockLocation);
 
