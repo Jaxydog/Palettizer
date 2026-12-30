@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import dev.jaxydog.palettizer.utility.ColorARGB;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -40,35 +41,14 @@ public class ColorEditBox extends EditBox {
     private static final Pattern RGB_PATTERN = Pattern
         .compile("^(rgb|RGB)\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(, ?(\\d{1,3}))?\\)$");
 
-    public ColorEditBox(
-        final Font font,
-        final int x,
-        final int y,
-        final int width,
-        final int height,
-        final Component message
-    )
-    {
-        super(font, x, y, width, height, message);
-    }
-
-    public ColorEditBox(
-        final Font font,
-        final int x,
-        final int y,
-        final int width,
-        final int height,
-        final @Nullable ColorEditBox editBox,
-        final Component message
-    )
-    {
-        super(font, x, y, width, height, editBox, message);
+    public ColorEditBox(final Font font, final ScreenRectangle rect, final @Nullable ColorEditBox editBox) {
+        super(font, rect.left(), rect.top(), rect.width(), rect.height(), editBox, Component.empty());
     }
 
     public Optional<ColorARGB> getValueColor() {
         String value = this.getValue().trim();
 
-        final Matcher hexMatcher = ColorEditBox.HEX_PATTERN.matcher(value);
+        final Matcher hexMatcher = HEX_PATTERN.matcher(value);
 
         if (hexMatcher.matches()) {
             final String matched = hexMatcher.group(2);
@@ -87,7 +67,7 @@ public class ColorEditBox extends EditBox {
             }
         }
 
-        final Matcher rgbMatcher = ColorEditBox.RGB_PATTERN.matcher(value);
+        final Matcher rgbMatcher = RGB_PATTERN.matcher(value);
 
         if (rgbMatcher.matches()) {
             final String matchedR = rgbMatcher.group(2);

@@ -66,7 +66,7 @@ public final class PalettizerClient {
     private static IModInfo modInfo;
 
     public PalettizerClient(final ModContainer container) {
-        PalettizerClient.modInfo = container.getModInfo();
+        modInfo = container.getModInfo();
     }
 
     @SubscribeEvent
@@ -74,7 +74,7 @@ public final class PalettizerClient {
         final String name = PalettizerClient.modInfo.getDisplayName();
         final String version = PalettizerClient.modInfo.getVersion().toString();
 
-        PalettizerClient.LOGGER.info("{} v{} has loaded! Happy picking!", name, version);
+        LOGGER.info("{} v{} has loaded! Happy picking!", name, version);
     }
 
     @SubscribeEvent
@@ -85,12 +85,12 @@ public final class PalettizerClient {
 
     @SubscribeEvent
     private static void registerKeyMappings(final RegisterKeyMappingsEvent event) {
-        event.register(PalettizerClient.GUI_KEY_MAPPING.get());
+        event.register(GUI_KEY_MAPPING.get());
     }
 
     @SubscribeEvent
     private static void onClientTick(final ClientTickEvent.Post event) {
-        while (PalettizerClient.GUI_KEY_MAPPING.get().consumeClick()) {
+        while (GUI_KEY_MAPPING.get().consumeClick()) {
             Minecraft.getInstance().setScreen(PalettizerScreen.INSTANCE.get());
         }
     }

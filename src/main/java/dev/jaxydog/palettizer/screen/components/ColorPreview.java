@@ -19,9 +19,14 @@
 
 package dev.jaxydog.palettizer.screen.components;
 
+import java.util.Objects;
+
+import javax.annotation.Nullable;
+
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
@@ -42,8 +47,12 @@ public class ColorPreview extends AbstractWidget {
 
     private int previewColor = ColorPreview.EMPTY_COLOR;
 
-    public ColorPreview(final int x, final int y, final int width, final int height, final Component message) {
-        super(x, y, width, height, message);
+    public ColorPreview(final ScreenRectangle rect, final @Nullable ColorPreview colorPreview) {
+        super(rect.left(), rect.top(), rect.width(), rect.height(), Component.empty());
+
+        if (Objects.nonNull(colorPreview)) {
+            this.setPreviewColor(colorPreview.getPreviewColor());
+        }
     }
 
     public int getPreviewColor() {
@@ -93,27 +102,25 @@ public class ColorPreview extends AbstractWidget {
     }
 
     protected void renderWidgetBackgroundCheckerboard(final GuiGraphics guiGraphics) {
-        final int minX = this.getX() + ColorPreview.BORDER_WIDTH;
-        final int minY = this.getY() + ColorPreview.BORDER_WIDTH;
-        final int maxX = minX + this.getWidth() - (ColorPreview.BORDER_WIDTH * 2);
-        final int maxY = minY + this.getHeight() - (ColorPreview.BORDER_WIDTH * 2);
+        final int minX = this.getX() + BORDER_WIDTH;
+        final int minY = this.getY() + BORDER_WIDTH;
+        final int maxX = minX + this.getWidth() - (BORDER_WIDTH * 2);
+        final int maxY = minY + this.getHeight() - (BORDER_WIDTH * 2);
 
-        final int squaresPerRow = this.getWidth() / ColorPreview.CHECKERBOARD_SIZE;
-        final int squaresPerColumn = this.getHeight() / ColorPreview.CHECKERBOARD_SIZE;
+        final int squaresPerRow = this.getWidth() / CHECKERBOARD_SIZE;
+        final int squaresPerColumn = this.getHeight() / CHECKERBOARD_SIZE;
 
         for (int column = 0; column < squaresPerColumn; column += 1) {
             for (int row = 0; row < squaresPerRow; row += 1) {
-                final int squareX = row * ColorPreview.CHECKERBOARD_SIZE;
-                final int squareY = column * ColorPreview.CHECKERBOARD_SIZE;
+                final int squareX = row * CHECKERBOARD_SIZE;
+                final int squareY = column * CHECKERBOARD_SIZE;
 
                 final int squareMinX = Math.max(minX, this.getX() + squareX);
                 final int squareMinY = Math.max(minY, this.getY() + squareY);
-                final int squareMaxX = Math.min(maxX, this.getX() + squareX + ColorPreview.CHECKERBOARD_SIZE);
-                final int squareMaxY = Math.min(maxY, this.getY() + squareY + ColorPreview.CHECKERBOARD_SIZE);
+                final int squareMaxX = Math.min(maxX, this.getX() + squareX + CHECKERBOARD_SIZE);
+                final int squareMaxY = Math.min(maxY, this.getY() + squareY + CHECKERBOARD_SIZE);
 
-                final int color = row % 2 == column % 2
-                    ? ColorPreview.CHECKERBOARD_LIGHT_COLOR
-                    : ColorPreview.CHECKERBOARD_DARK_COLOR;
+                final int color = row % 2 == column % 2 ? CHECKERBOARD_LIGHT_COLOR : CHECKERBOARD_DARK_COLOR;
 
                 guiGraphics.fill(RenderType.gui(), squareMinX, squareMinY, squareMaxX, squareMaxY, color);
             }
@@ -121,10 +128,10 @@ public class ColorPreview extends AbstractWidget {
     }
 
     protected void renderWidgetPreviewColor(final GuiGraphics guiGraphics) {
-        final int minX = this.getX() + ColorPreview.BORDER_WIDTH;
-        final int minY = this.getY() + ColorPreview.BORDER_WIDTH;
-        final int maxX = minX + this.getWidth() - (ColorPreview.BORDER_WIDTH * 2);
-        final int maxY = minY + this.getHeight() - (ColorPreview.BORDER_WIDTH * 2);
+        final int minX = this.getX() + BORDER_WIDTH;
+        final int minY = this.getY() + BORDER_WIDTH;
+        final int maxX = minX + this.getWidth() - (BORDER_WIDTH * 2);
+        final int maxY = minY + this.getHeight() - (BORDER_WIDTH * 2);
 
         guiGraphics.fill(RenderType.guiOverlay(), minX, minY, maxX, maxY, this.getPreviewColor());
     }

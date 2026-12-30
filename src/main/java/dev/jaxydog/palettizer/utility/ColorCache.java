@@ -80,7 +80,7 @@ public final class ColorCache {
         return locations
             .entrySet()
             .stream()
-            .filter(entry -> entry.getValue() <= ColorCache.RANKING_FILTER_CUTOFF)
+            .filter(entry -> entry.getValue() <= RANKING_FILTER_CUTOFF)
             .sorted(Comparator.comparingDouble(Map.Entry::getValue))
             .map(Map.Entry::getKey)
             .collect(Collectors.toList());
@@ -91,10 +91,8 @@ public final class ColorCache {
         final double averageDeltaA = data.average().deltaA(target);
         final int exactMatches = data.counts().getOrDefault(target, 0);
 
-        return ColorCache.RANKING_INITIAL_VALUE +
-            (averageDeltaA * ColorCache.RANKING_DELTA_A_WEIGHT) +
-            (averageDeltaRGB * ColorCache.RANKING_DELTA_RGB_WEIGHT) +
-            (exactMatches * ColorCache.RANKING_EXACT_MATCH_WEIGHT);
+        return RANKING_INITIAL_VALUE + (averageDeltaA * RANKING_DELTA_A_WEIGHT)
+            + (averageDeltaRGB * RANKING_DELTA_RGB_WEIGHT) + (exactMatches * RANKING_EXACT_MATCH_WEIGHT);
     }
 
     public void regenerate() {
@@ -205,7 +203,7 @@ public final class ColorCache {
             final int h = sprite.contents().height();
             final List<ColorARGB> colors = new ObjectArrayList<>(w * h);
 
-            ColorData.forEachPixel(sprite, colors::add);
+            forEachPixel(sprite, colors::add);
 
             return ColorARGB.average(colors);
         }
@@ -213,7 +211,7 @@ public final class ColorCache {
         private static Map<ColorARGB, Integer> computeCounts(final TextureAtlasSprite sprite) {
             final Map<ColorARGB, Integer> counts = new Object2IntOpenHashMap<>();
 
-            ColorData.forEachPixel(sprite, color -> {
+            forEachPixel(sprite, color -> {
                 counts.compute(color, (key, count) -> Objects.isNull(count) ? 1 : count + 1);
             });
 

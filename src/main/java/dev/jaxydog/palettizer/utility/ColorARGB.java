@@ -32,11 +32,11 @@ public record ColorARGB(int argb) {
     private static final int DEFAULT_ALPHA = 0xFF;
 
     public ColorARGB(final int r, final int g, final int b) {
-        this(r, g, b, ColorARGB.DEFAULT_ALPHA);
+        this(r, g, b, DEFAULT_ALPHA);
     }
 
     public ColorARGB(final int r, final int g, final int b, final int a) {
-        this(ColorARGB.pack(r, g, b, a));
+        this(pack(r, g, b, a));
     }
 
     private static int pack(int r, int g, int b, int a) {
@@ -85,19 +85,19 @@ public record ColorARGB(int argb) {
     }
 
     public int a() {
-        return ColorARGB.unpackA(this.argb());
+        return unpackA(this.argb());
     }
 
     public int r() {
-        return ColorARGB.unpackR(this.argb());
+        return unpackR(this.argb());
     }
 
     public int g() {
-        return ColorARGB.unpackG(this.argb());
+        return unpackG(this.argb());
     }
 
     public int b() {
-        return ColorARGB.unpackB(this.argb());
+        return unpackB(this.argb());
     }
 
     public long deltaA(final ColorARGB other) {
