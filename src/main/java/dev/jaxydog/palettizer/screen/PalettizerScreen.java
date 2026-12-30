@@ -350,14 +350,25 @@ public final class PalettizerScreen extends Screen {
         final int startIndex = this.getResultsStartIndex();
         final int endIndex = Math.min(startIndex + RESULTS_PER_SCREEN, this.searchResults.size());
         final OptionalInt selectedIndex = this.getSelectedResultIndex(mouseX, mouseY);
+        final Inventory inventory = this.getMinecraft().player.getInventory();
+        final boolean bypassInventoryCheck = inventory.player.getAbilities().instabuild;
 
         for (int index = startIndex; index < endIndex; index += 1) {
             final ResourceLocation location = this.searchResults.get(index);
             final ItemStack stack = BuiltInRegistries.BLOCK.get(location).asItem().getDefaultInstance();
+            final boolean canPickItem = bypassInventoryCheck || inventory.findSlotMatchingItem(stack) != -1;
 
             final ScreenRectangle rect = this.getResultRectangle(index - startIndex);
             final int u = SCREEN_WIDTH + SCROLLER_WIDTH;
-            final int v = (selectedIndex.isPresent() && selectedIndex.getAsInt() == index) ? RESULTS_ITEM_HEIGHT : 0;
+            final int v;
+
+            if (!canPickItem) {
+                v = RESULTS_ITEM_HEIGHT * 2;
+            } else if (selectedIndex.isPresent() && selectedIndex.getAsInt() == index) {
+                v = RESULTS_ITEM_HEIGHT;
+            } else {
+                v = 0;
+            }
 
             guiGraphics.blit(TEXTURE, rect.left(), rect.top() - 1, u, v, rect.width(), rect.height());
             guiGraphics.renderItem(stack, rect.left(), rect.top());
