@@ -252,6 +252,7 @@ public final class PalettizerScreen extends Screen {
 
         final Inventory playerInventory = this.getMinecraft().player.getInventory();
         final int playerInventoryIndex;
+        final boolean blockPicked;
 
         if (playerInventory.player.getAbilities().instabuild) {
             playerInventory.setPickedItem(itemStack.get());
@@ -260,15 +261,23 @@ public final class PalettizerScreen extends Screen {
             final int targetSlot = 36 + playerInventory.selected;
 
             this.getMinecraft().gameMode.handleCreativeModeItemAdd(selectedItem, targetSlot);
+
+            blockPicked = true;
         } else if ((playerInventoryIndex = playerInventory.findSlotMatchingItem(itemStack.get())) != -1) {
             if (Inventory.isHotbarSlot(playerInventoryIndex)) {
                 playerInventory.selected = playerInventoryIndex;
             } else {
                 this.getMinecraft().gameMode.handlePickItem(playerInventoryIndex);
             }
+
+            blockPicked = true;
+        } else {
+            blockPicked = false;
         }
 
-        this.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+        if (blockPicked) {
+            this.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
+        }
 
         return true;
     }
