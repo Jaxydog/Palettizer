@@ -49,7 +49,7 @@ public class ColorEditBox extends EditBox {
     public record Format(Pattern pattern, Function<Matcher, Optional<ColorARGB>> parse) {
 
         public static final Format HEX = new Format(
-            Pattern.compile("^(#|0x)?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$"),
+            "^(#|0x)?([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$", //
             matcher -> {
                 final String matched = matcher.group(2);
                 final int argb;
@@ -68,7 +68,7 @@ public class ColorEditBox extends EditBox {
             }
         );
         public static final Format RGB = new Format(
-            Pattern.compile("^(rgb|RGB)\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(, ?(\\d{1,3}))?\\)$"),
+            "^(rgb|RGB)\\((\\d{1,3}), ?(\\d{1,3}), ?(\\d{1,3})(, ?(\\d{1,3}))?\\)$",
             matcher -> {
                 final String matchedR = matcher.group(2);
                 final String matchedG = matcher.group(3);
@@ -90,10 +90,7 @@ public class ColorEditBox extends EditBox {
             }
         );
         public static final Format SCALED_RGB = new Format(
-            Pattern
-                .compile(
-                    "^(rgb|RGB)\\(([01](\\.\\d+)?), ?([01](\\.\\d+)?), ?([01](\\.\\d+)?)(, ?([01](\\.\\d+)?))?\\)$"
-                ),
+            "^(rgb|RGB)\\(([01](\\.\\d+)?), ?([01](\\.\\d+)?), ?([01](\\.\\d+)?)(, ?([01](\\.\\d+)?))?\\)$",
             matcher -> {
                 final String matchedR = matcher.group(2);
                 final String matchedG = matcher.group(4);
@@ -114,6 +111,10 @@ public class ColorEditBox extends EditBox {
                 return Optional.of(ColorARGB.fromScaled(r, g, b, a));
             }
         );
+
+        public Format(final String pattern, final Function<Matcher, Optional<ColorARGB>> parse) {
+            this(Pattern.compile(pattern), parse);
+        }
 
         public static Optional<ColorARGB> matchFirst(final String input, final Format... formats) {
             for (final Format format : formats) {
