@@ -140,25 +140,75 @@ public final class PalettizerScreen extends Screen {
     }
 
     private ScreenRectangle getScrollerRectangle() {
-        final int offset = (int) (this.scrollOffset * (RESULTS_HEIGHT - SCROLLER_HEIGHT));
+        final int offset = (int) (this.getScrollOffset() * (RESULTS_HEIGHT - SCROLLER_HEIGHT));
 
         return this.getRectangle(SCROLLER_X, SCROLLER_Y + offset, SCROLLER_WIDTH, SCROLLER_HEIGHT);
     }
 
-    public boolean isScrollbarActive() {
-        return Objects.nonNull(this.searchResults) && this.searchResults.size() > RESULTS_PER_SCREEN;
+    public boolean hasSearchColor() {
+        return Objects.nonNull(this.searchColor);
+    }
+
+    public void clearSearchColor() {
+        this.searchColor = null;
+    }
+
+    public void setSearchColor(final ColorARGB color) {
+        this.searchColor = color;
+    }
+
+    public ColorARGB getSearchColor() {
+        return this.hasSearchColor() ? this.searchColor : new ColorARGB(0);
+    }
+
+    public boolean hasSearchResults() {
+        return Objects.nonNull(this.searchResults);
+    }
+
+    public void clearSearchResults() {
+        this.searchResults = null;
+    }
+
+    public void rankSearchResults() {
+        this.searchResults = ColorCache.INSTANCE.rank(this.getSearchColor());
+
+        PalettizerClient.LOGGER.debug("Ranked {} blocks for color {}", searchResults.size(), this.searchColor);
+    }
+
+    public List<ResourceLocation> getSearchResults() {
+        return this.hasSearchResults() ? List.copyOf(this.searchResults) : List.of();
+    }
+
+    public boolean isScrollbarEnabled() {
+        return this.getSearchResults().size() > RESULTS_PER_SCREEN;
+    }
+
+    public boolean isScrolling() {
+        return this.scrolling;
+    }
+
+    public void setScrolling(final boolean scrolling) {
+        this.scrolling = scrolling;
+    }
+
+    public float getScrollOffset() {
+        return this.scrollOffset;
+    }
+
+    public void setScrollOffset(final float offset) {
+        this.scrollOffset = Mth.clamp(offset, 0F, 1F);
     }
 
     public int getOffscreenResultRows() {
-        return (this.searchResults.size() + RESULTS_PER_ROW - 1) / RESULTS_PER_ROW - RESULTS_PER_COLUMN;
+        return (this.getSearchResults().size() + RESULTS_PER_ROW - 1) / RESULTS_PER_ROW - RESULTS_PER_COLUMN;
     }
 
     public int getResultsStartIndex() {
-        return (int) ((this.scrollOffset * (float) this.getOffscreenResultRows()) + 0.5F) * RESULTS_PER_ROW;
+        return (int) ((this.getScrollOffset() * (float) this.getOffscreenResultRows()) + 0.5F) * RESULTS_PER_ROW;
     }
 
     private OptionalInt getSelectedResultIndex(final int mouseX, final int mouseY) {
-        if (Objects.isNull(this.searchResults)) return OptionalInt.empty();
+        if (!this.hasSearchResults()) return OptionalInt.empty();
 
         final ScreenRectangle rect = this.getResultsRectangle();
 
@@ -168,7 +218,7 @@ public final class PalettizerScreen extends Screen {
         final int gridY = ((int) mouseY - rect.top()) / RESULTS_ITEM_HEIGHT;
         final int index = this.getResultsStartIndex() + (gridY * RESULTS_PER_ROW) + gridX;
 
-        if (index < this.searchResults.size()) {
+        if (index < this.getSearchResults().size()) {
             return OptionalInt.of(index);
         } else {
             return OptionalInt.empty();
@@ -180,9 +230,13 @@ public final class PalettizerScreen extends Screen {
 
         if (index.isEmpty()) return Optional.empty();
 
-        final ResourceLocation location = this.searchResults.get(index.getAsInt());
+        final ResourceLocation location = this.getSearchResults().get(index.getAsInt());
 
         return Optional.of(BuiltInRegistries.BLOCK.get(location).asItem().getDefaultInstance());
+    }
+
+    private void playClickSound() {
+        this.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
     }
 
     @Override
@@ -202,25 +256,24 @@ public final class PalettizerScreen extends Screen {
         super.tick();
 
         this.colorEditBox.getValueColor().ifPresent(color -> {
-            if (Objects.nonNull(this.searchColor) && !this.searchColor.equals(color)) {
-                this.searchResults = null;
-                this.scrollOffset = 0F;
+            if (this.hasSearchColor() && !this.getSearchColor().equals(color)) {
+                this.clearSearchResults();
+                this.setScrollOffset(0F);
             }
 
-            this.searchColor = color;
+            this.setSearchColor(color);
         });
 
-        if (Objects.isNull(this.searchColor)) {
+        if (!this.hasSearchColor()) {
             this.colorPreview.clearPreviewColor();
-            this.searchResults = null;
-            this.scrollOffset = 0F;
+
+            this.clearSearchResults();
+            this.setScrollOffset(0F);
         } else {
-            this.colorPreview.setPreviewColor(this.searchColor.argb());
+            this.colorPreview.setPreviewColor(this.getSearchColor().argb());
 
-            if (Objects.isNull(this.searchResults)) {
-                this.searchResults = ColorCache.INSTANCE.rank(this.searchColor);
-
-                PalettizerClient.LOGGER.debug("Ranked {} blocks for color {}", searchResults.size(), this.searchColor);
+            if (!this.hasSearchResults()) {
+                this.rankSearchResults();
             }
         }
     }
@@ -234,52 +287,45 @@ public final class PalettizerScreen extends Screen {
     private boolean mouseClickedOnScrollbar(final double mouseX, final double mouseY) {
         final ScreenRectangle rect = this.getScrollbarRectangle();
 
-        if (this.isScrollbarActive() && rect.containsPoint((int) mouseX, (int) mouseY)) {
-            this.scrolling = true;
-
-            return true;
+        if (this.isScrollbarEnabled() && rect.containsPoint((int) mouseX, (int) mouseY)) {
+            this.setScrolling(true);
         } else {
-            this.scrolling = false;
-
-            return false;
+            this.setScrolling(false);
         }
+
+        return this.isScrolling();
     }
 
     private boolean mouseClickedOnResultItem(final double mouseX, final double mouseY) {
-        final Optional<ItemStack> itemStack = this.getSelectedResultItem((int) mouseX, (int) mouseY);
+        final Optional<ItemStack> resultStack = this.getSelectedResultItem((int) mouseX, (int) mouseY);
 
-        if (itemStack.isEmpty()) return false;
+        if (resultStack.isEmpty()) return false;
 
-        final Inventory playerInventory = this.getMinecraft().player.getInventory();
-        final int playerInventoryIndex;
-        final boolean blockPicked;
+        final Inventory inventory = this.getMinecraft().player.getInventory();
+        final int containedSlot;
 
-        if (playerInventory.player.getAbilities().instabuild) {
-            playerInventory.setPickedItem(itemStack.get());
+        if (inventory.player.getAbilities().instabuild) {
+            inventory.setPickedItem(resultStack.get());
 
-            final ItemStack selectedItem = playerInventory.player.getItemInHand(InteractionHand.MAIN_HAND);
-            final int targetSlot = 36 + playerInventory.selected;
+            final ItemStack heldStack = inventory.player.getItemInHand(InteractionHand.MAIN_HAND);
 
-            this.getMinecraft().gameMode.handleCreativeModeItemAdd(selectedItem, targetSlot);
+            this.getMinecraft().gameMode.handleCreativeModeItemAdd(heldStack, inventory.selected + 36);
+            this.playClickSound();
 
-            blockPicked = true;
-        } else if ((playerInventoryIndex = playerInventory.findSlotMatchingItem(itemStack.get())) != -1) {
-            if (Inventory.isHotbarSlot(playerInventoryIndex)) {
-                playerInventory.selected = playerInventoryIndex;
+            return true;
+        } else if ((containedSlot = inventory.findSlotMatchingItem(resultStack.get())) != -1) {
+            if (Inventory.isHotbarSlot(containedSlot)) {
+                inventory.selected = containedSlot;
             } else {
-                this.getMinecraft().gameMode.handlePickItem(playerInventoryIndex);
+                this.getMinecraft().gameMode.handlePickItem(containedSlot);
             }
 
-            blockPicked = true;
-        } else {
-            blockPicked = false;
+            this.playClickSound();
+
+            return true;
         }
 
-        if (blockPicked) {
-            this.getMinecraft().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1F));
-        }
-
-        return true;
+        return false;
     }
 
     @Override
@@ -291,7 +337,7 @@ public final class PalettizerScreen extends Screen {
         final double dragY
     )
     {
-        if (!this.isScrollbarActive() || !this.scrolling) {
+        if (!this.isScrollbarEnabled() || !this.isScrolling()) {
             return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
         }
 
@@ -299,19 +345,17 @@ public final class PalettizerScreen extends Screen {
         final float height = (float) SCROLLER_HEIGHT;
         final float heightHalf = height / 2F;
 
-        this.scrollOffset = ((float) mouseY - (float) rect.top() - heightHalf) / ((float) rect.height() - height);
-        this.scrollOffset = Mth.clamp(this.scrollOffset, 0F, 1F);
+        this.setScrollOffset(((float) mouseY - (float) rect.top() - heightHalf) / ((float) rect.height() - height));
 
         return true;
     }
 
     @Override
     public boolean mouseScrolled(final double mouseX, final double mouseY, final double scrollX, final double scrollY) {
-        if (this.isScrollbarActive()) {
+        if (this.isScrollbarEnabled()) {
             final int i = this.getOffscreenResultRows();
-            final float f = (float) scrollY / (float) i;
 
-            this.scrollOffset = Mth.clamp(this.scrollOffset - f, 0F, 1F);
+            this.setScrollOffset(this.getScrollOffset() - ((float) scrollY / (float) i));
         }
 
         return true;
@@ -350,22 +394,24 @@ public final class PalettizerScreen extends Screen {
     private void renderScroller(final GuiGraphics guiGraphics) {
         final ScreenRectangle rect = this.getScrollerRectangle();
 
-        final int index = this.isScrollbarActive() ? 0 : SCROLLER_HEIGHT;
+        final int index = this.isScrollbarEnabled() ? 0 : SCROLLER_HEIGHT;
 
         guiGraphics.blit(TEXTURE, rect.left(), rect.top(), SCREEN_WIDTH, index, rect.width(), rect.height());
     }
 
     private void renderResults(final GuiGraphics guiGraphics, final int mouseX, final int mouseY) {
+        final List<ResourceLocation> results = this.getSearchResults();
+
         final int startIndex = this.getResultsStartIndex();
-        final int endIndex = Math.min(startIndex + RESULTS_PER_SCREEN, this.searchResults.size());
+        final int endIndex = Math.min(startIndex + RESULTS_PER_SCREEN, results.size());
         final OptionalInt selectedIndex = this.getSelectedResultIndex(mouseX, mouseY);
+
         final Inventory inventory = this.getMinecraft().player.getInventory();
         final boolean bypassInventoryCheck = inventory.player.getAbilities().instabuild;
 
         for (int index = startIndex; index < endIndex; index += 1) {
-            final ResourceLocation location = this.searchResults.get(index);
-            final ItemStack stack = BuiltInRegistries.BLOCK.get(location).asItem().getDefaultInstance();
-            final boolean canPickItem = bypassInventoryCheck || inventory.findSlotMatchingItem(stack) != -1;
+            final ItemStack resultStack = BuiltInRegistries.BLOCK.get(results.get(index)).asItem().getDefaultInstance();
+            final boolean canPickItem = bypassInventoryCheck || inventory.findSlotMatchingItem(resultStack) != -1;
 
             final ScreenRectangle rect = this.getResultRectangle(index - startIndex);
             final int u = SCREEN_WIDTH + SCROLLER_WIDTH;
@@ -380,16 +426,16 @@ public final class PalettizerScreen extends Screen {
             }
 
             guiGraphics.blit(TEXTURE, rect.left(), rect.top() - 1, u, v, rect.width(), rect.height());
-            guiGraphics.renderItem(stack, rect.left(), rect.top());
+            guiGraphics.renderItem(resultStack, rect.left(), rect.top());
         }
     }
 
     private void renderTooltip(final GuiGraphics guiGraphics, final int mouseX, final int mouseY) {
-        final Optional<ItemStack> itemStack = this.getSelectedResultItem(mouseX, mouseY);
+        final Optional<ItemStack> resultStack = this.getSelectedResultItem(mouseX, mouseY);
 
-        if (itemStack.isEmpty()) return;
+        if (resultStack.isEmpty()) return;
 
-        guiGraphics.renderTooltip(this.font, itemStack.get(), mouseX, mouseY);
+        guiGraphics.renderTooltip(this.font, resultStack.get(), mouseX, mouseY);
     }
 
 }
