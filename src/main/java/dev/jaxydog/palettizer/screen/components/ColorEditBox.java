@@ -43,7 +43,7 @@ public class ColorEditBox extends EditBox {
     }
 
     public Optional<ColorARGB> getValueColor() {
-        return Format.matchFirst(this.getValue().trim(), Format.HEX, Format.RGB);
+        return Format.matchFirst(this.getValue().trim(), Format.HEX, Format.RGB, Format.SCALED_RGB);
     }
 
     public record Format(Pattern pattern, Function<Matcher, Optional<ColorARGB>> parse) {
@@ -87,6 +87,29 @@ public class ColorEditBox extends EditBox {
                 }
 
                 return Optional.of(new ColorARGB(r, g, b, a));
+            }
+        );
+        public static final Format SCALED_RGB = new Format(
+            Pattern
+                .compile("^(rgb|RGB)\\((\\d(\\.\\d+)?), ?(\\d(\\.\\d+)?), ?(\\d(\\.\\d+)?)(, ?(\\d(\\.\\d+)?))?\\)$"),
+            matcher -> {
+                final String matchedR = matcher.group(2);
+                final String matchedG = matcher.group(4);
+                final String matchedB = matcher.group(6);
+                final @Nullable String matchedA = matcher.group(9);
+
+                final float a, r, g, b;
+
+                try {
+                    a = Objects.isNull(matchedA) ? 0xFF : Float.parseFloat(matchedA);
+                    r = Float.parseFloat(matchedR);
+                    g = Float.parseFloat(matchedG);
+                    b = Float.parseFloat(matchedB);
+                } catch (final NumberFormatException ignored) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(ColorARGB.fromScaled(r, g, b, a));
             }
         );
 

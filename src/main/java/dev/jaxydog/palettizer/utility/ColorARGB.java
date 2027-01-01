@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
 
+import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -30,6 +31,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 public record ColorARGB(int argb) {
 
     private static final int DEFAULT_ALPHA = 0xFF;
+    private static final float DEFAULT_SCALED_ALPHA = 1F;
 
     public ColorARGB(final int r, final int g, final int b) {
         this(r, g, b, DEFAULT_ALPHA);
@@ -37,6 +39,19 @@ public record ColorARGB(int argb) {
 
     public ColorARGB(final int r, final int g, final int b, final int a) {
         this(pack(r, g, b, a));
+    }
+
+    public static ColorARGB fromScaled(final float r, final float g, final float b) {
+        return ColorARGB.fromScaled(r, g, b, DEFAULT_SCALED_ALPHA);
+    }
+
+    public static ColorARGB fromScaled(final float r, final float g, final float b, final float a) {
+        return new ColorARGB(
+            Mth.clamp((int) (r * 255F), 0, 255),
+            Mth.clamp((int) (g * 255F), 0, 255),
+            Mth.clamp((int) (b * 255F), 0, 255),
+            Mth.clamp((int) (a * 255F), 0, 255)
+        );
     }
 
     private static int pack(int r, int g, int b, int a) {
@@ -84,6 +99,10 @@ public record ColorARGB(int argb) {
         return Optional.of(new ColorARGB((int) (r / size), (int) (g / size), (int) (b / size), (int) (a / size)));
     }
 
+    public int rgb() {
+        return this.argb() & 0x00FFFFFF;
+    }
+
     public int a() {
         return unpackA(this.argb());
     }
@@ -98,6 +117,28 @@ public record ColorARGB(int argb) {
 
     public int b() {
         return unpackB(this.argb());
+    }
+
+    public double[] scaledRGBA() {
+        return new double[] {
+            this.scaledR(), this.scaledG(), this.scaledB(), this.scaledA()
+        };
+    }
+
+    public double scaledA() {
+        return (double) this.a() / 255D;
+    }
+
+    public double scaledR() {
+        return (double) this.r() / 255D;
+    }
+
+    public double scaledG() {
+        return (double) this.g() / 255D;
+    }
+
+    public double scaledB() {
+        return (double) this.b() / 255D;
     }
 
     public long deltaA(final ColorARGB other) {
@@ -127,7 +168,7 @@ public record ColorARGB(int argb) {
     @Override
     public final String toString() {
         if (this.a() == 0xFF) {
-            return String.format("#%06X", this.argb() & 0x00FFFFFF);
+            return String.format("#%06X", this.rgb());
         } else {
             return String.format("#%08X", this.argb());
         }
