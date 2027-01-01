@@ -91,7 +91,9 @@ public class ColorEditBox extends EditBox {
         );
         public static final Format SCALED_RGB = new Format(
             Pattern
-                .compile("^(rgb|RGB)\\((\\d(\\.\\d+)?), ?(\\d(\\.\\d+)?), ?(\\d(\\.\\d+)?)(, ?(\\d(\\.\\d+)?))?\\)$"),
+                .compile(
+                    "^(rgb|RGB)\\(([01](\\.\\d+)?), ?([01](\\.\\d+)?), ?([01](\\.\\d+)?)(, ?([01](\\.\\d+)?))?\\)$"
+                ),
             matcher -> {
                 final String matchedR = matcher.group(2);
                 final String matchedG = matcher.group(4);
