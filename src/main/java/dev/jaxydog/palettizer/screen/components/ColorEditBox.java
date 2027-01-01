@@ -1,7 +1,7 @@
 /*
  * SPDX-License-Identifier: AGPL-3.0-or-later
  *
- * Copyright © 2026 Jaxydog
+ * Copyright © 2026–2027 Jaxydog
  *
  * This file is part of Palettizer.
  *
