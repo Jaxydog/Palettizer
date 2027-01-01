@@ -221,7 +221,7 @@ public final class ColorCache {
         private static void forEachPixel(final TextureAtlasSprite sprite, final Consumer<ColorARGB> consumer) {
             final int w = sprite.contents().width();
             final int h = sprite.contents().height();
-            final IntStream frames = IntStream.of(0);
+            final IntStream frames = sprite.contents().getUniqueFrames();
 
             frames.forEach(frame -> {
                 for (int y = 0; y < h; y += 1) {
