@@ -172,7 +172,7 @@ public final class PalettizerScreen extends Screen {
     public void rankSearchResults() {
         this.searchResults = ColorCache.INSTANCE.rank(this.getSearchColor());
 
-        PalettizerClient.LOGGER.debug("Ranked {} blocks for color {}", searchResults.size(), this.searchColor);
+        PalettizerClient.LOGGER.info("Found {} blocks for color {}", searchResults.size(), this.searchColor);
     }
 
     public List<ResourceLocation> getSearchResults() {
@@ -249,6 +249,8 @@ public final class PalettizerScreen extends Screen {
         this.colorPreview = this.addRenderableWidget(new ColorPreview(this.getPreviewRectangle(), this.colorPreview));
 
         this.setInitialFocus(this.colorEditBox);
+
+        PalettizerClient.LOGGER.debug("Initialized GUI");
     }
 
     @Override
@@ -256,9 +258,11 @@ public final class PalettizerScreen extends Screen {
         super.tick();
 
         this.colorEditBox.getValueColor().ifPresent(color -> {
-            if (this.hasSearchColor() && !this.getSearchColor().equals(color)) {
+            if (!this.hasSearchColor() || !this.getSearchColor().equals(color)) {
                 this.clearSearchResults();
                 this.setScrollOffset(0F);
+
+                PalettizerClient.LOGGER.debug("Searching for new color {}", color);
             }
 
             this.setSearchColor(color);
@@ -312,6 +316,8 @@ public final class PalettizerScreen extends Screen {
             this.getMinecraft().gameMode.handleCreativeModeItemAdd(heldStack, inventory.selected + 36);
             this.playClickSound();
 
+            PalettizerClient.LOGGER.debug("Creative-mode picked item {}", resultStack.get().getItem());
+
             return true;
         } else if ((containedSlot = inventory.findSlotMatchingItem(resultStack.get())) != -1) {
             if (Inventory.isHotbarSlot(containedSlot)) {
@@ -321,6 +327,8 @@ public final class PalettizerScreen extends Screen {
             }
 
             this.playClickSound();
+
+            PalettizerClient.LOGGER.debug("Survival-mode picked item {}", resultStack.get().getItem());
 
             return true;
         }
