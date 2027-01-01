@@ -126,7 +126,11 @@ public record ColorARGB(int argb) {
 
     @Override
     public final String toString() {
-        return String.format("#%08X", this.argb());
+        if (this.a() == 0xFF) {
+            return String.format("#%06X", this.argb() & 0x00FFFFFF);
+        } else {
+            return String.format("#%08X", this.argb());
+        }
     }
 
 }
